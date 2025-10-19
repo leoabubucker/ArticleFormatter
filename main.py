@@ -30,11 +30,9 @@ class Article:
         self.articlePreviewPath = previewPath
         self.articleShortTitle = shortTitle
         if self.articleTitle.count(" ") > 0:
-    # Remove punctuation (like ':') before splitting
             cleanedTitle = self.articleTitle.lower().translate(str.maketrans('', '', string.punctuation))
             trimmedTitle = cleanedTitle.split()
 
-    # Remove common stopwords
             for word in ['a', 'the', 'of']:
                 while word in trimmedTitle:
                     trimmedTitle.remove(word)
@@ -42,7 +40,6 @@ class Article:
             self.articleFileName = (trimmedTitle[0] + "-" + trimmedTitle[1]) + ".html"
         else:
             self.articleFileName = self.articleTitle + ".html"
-        print("ARTICLE NAME-------------------------- " + self.articleFileName)
 class Issue:
     issueFileName = ""
     issueTitle = ""
@@ -56,39 +53,29 @@ class Issue:
         self.issueDate = date
         self.issueImagePath = path
         self.issueFileName = "issue-" + str(self.issueNumber) + ".html"
-        # if(self.issueTitle.count(" ") > 0):
-        #     self.issueFileName = (self.issueTitle.split()[0] + "-" + self.issueTitle.split()[1]).lower() + ".html"
-        # else:
-        #     self.issueFileName = self.issueTitle + ".html"
     
     def addArticle(self, a):
         self.issueArticles.append(a)
      
 def main():
-    # Ensure a file path is provided
     if len(sys.argv) < 2:
         print("Usage: python script.py <path_to_json>")
         sys.exit(1)
 
     json_path = Path(sys.argv[1])
 
-    # Check if the file exists
     if not json_path.is_file():
         print(f"Error: File not found - {json_path}")
         sys.exit(1)
 
-    # Load JSON data
     with open(json_path, "r", encoding="utf-8") as f:
         data = json.load(f)
 
-    issue = data.get("issues", [{}])[0]  # Only one issue per file
+    issue = data.get("issues", [{}])[0] 
 
-    # Extract issue-level values
     issueInstance = Issue(issue.get("title"), issue.get("number"), issue.get("date"), issue.get("image_path"))
 
-    # Iterate through each article
     for article in issue.get("articles", []):
-        print(article.get("shortTitle"))
         articleInstance = Article(
             issueInstance,
             article.get("title"),
@@ -103,8 +90,12 @@ def main():
         issueInstance.issueArticles.append(articleInstance)
     os.makedirs("output", exist_ok=True)
     os.makedirs("temp", exist_ok=True)
+    print("Formatting Starting.\n")
     createArticlePages(issueInstance)
     createIssuePage(issueInstance)
+    deleteTempFiles()
+    print("\nFormatting Complete. HTML files are located in the output directory.")
+
 def createArticlePages(issue):
 
     for article in issue.issueArticles:
@@ -112,8 +103,10 @@ def createArticlePages(issue):
         contentFileText = ""
         citationsFileText = ""
         with open("./templates/articleTemplate.txt", 'r', encoding='utf-8') as templateFile:
+            print(f"Opened template file: templates/articleTemplate.txt")
             templateFileText = templateFile.read()
         with open(convertArticleDocx(article.articleContentPath), 'r', encoding='utf-8') as contentFile:
+            print(f"Opened content file: {article.articleContentPath}")
             contentFileText = contentFile.read()
             footnoteCount = contentFileText.count("<sup>")
             for i in range(1, footnoteCount + 1):
@@ -121,9 +114,11 @@ def createArticlePages(issue):
 
         if(article.articleCitationsPath != None):
             with open(convertCitationsDocx(article.articleCitationsPath), 'r', encoding='utf-8') as citationsFile:
+                print(f"Opened citations file: {article.articleFileName}")
                 citationsFileText = citationsFile.read()
         
         with open("output/" + article.articleFileName, 'w', encoding='utf-8') as htmlFile:
+                print(f"Created output file: output/{article.articleFileName}")
                 text = templateFileText
                 text = text.replace("{---ARTICLE_TITLE---}", article.articleTitle)
                 text = text.replace("{---ARTICLE_AUTHOR---}", article.articleAuthor)
@@ -138,12 +133,16 @@ def createIssuePage(issue):
     issueContentTemplateText = ""
     issuePreviewTemplateText = ""
     with open("./templates/issueTemplate.txt", 'r', encoding='utf-8') as templateFile:
+        print(f"Opened template file: templates/issueTemplate.txt")
         issueTemplateText = templateFile.read()
     with open("./templates/issueTemplateContentItem.txt", 'r', encoding='utf-8') as templateFile:
+        print(f"Opened template file: templates/issueTemplateContentItem.txt")
         issueContentTemplateText = templateFile.read()
     with open("./templates/issueTemplatePreviewItem.txt", 'r', encoding='utf-8') as templateFile:
+            print(f"Opened template file: templates/issueTemplatePreviewItem.txt")
             issuePreviewTemplateText = templateFile.read()
     with open("output/" + issue.issueFileName, 'w', encoding='utf-8') as issueHTML:
+        print(f"Created output file: output/{issue.issueFileName}")
         allContentText = ""
         allPreviewText = ""
         issueText = issueTemplateText
@@ -173,6 +172,7 @@ def createIssuePage(issue):
             previewText = previewText.replace("{---ARTICLE_TITLE---}", article.articleTitle)
             previewContent = ""
             with open(convertPreviewDocx(article.articlePreviewPath), 'r', encoding='utf-8') as previewFile:
+                print(f"Opened preview file:{article.articlePreviewPath}")
                 previewContent = previewFile.read()
             previewText = previewText.replace("{---PREVIEW_CONTENT---}", previewContent)
             allPreviewText += previewText + "\n\n"
@@ -183,16 +183,14 @@ def createIssuePage(issue):
         
 
 def cleanText(text):
-    # Unescape HTML entities (e.g., &ldquo;, &rsquo;)
     text = html.unescape(text)
-    # Replace smart quotes and special characters with standard equivalents
     replacements = {
         '“': '"', '”': '"',
         '‘': "'", '’': "'",
-        '–': '-', '—': '-',  # En dash and em dash
+        '–': '-', '—': '-', 
         '…': '...',
         '•': '*',
-        '\u00a0': ' ',  # non-breaking space
+        '\u00a0': ' ', 
     }
     for k, v in replacements.items():
         text = text.replace(k, v)
@@ -201,11 +199,11 @@ def cleanText(text):
 def convertArticleDocx(filePath):
     docName = filePath.split(".")[0]
     docName = docName.lower()
-    print(docName)
     textPath = "temp/" + docName + ".txt"
     rawText = docx2txt.process(filePath)
     cleanedText = cleanText(rawText)
     with open(textPath, 'w', encoding='utf-8') as f:
+        print(f"Created temp file: {textPath}")
         f.write(cleanedText)
 
     text = ""
@@ -221,17 +219,18 @@ def convertArticleDocx(filePath):
  
     textPath = "temp/" + docName +"_edit" + ".txt"
     with open(textPath, 'w', encoding='utf-8') as f:
+        print(f"Created temp file: {textPath}")
         f.write(text)
     return textPath
 
 def convertCitationsDocx(filePath):
     docName = filePath.split(".")[0]
     docName = docName.lower()
-    print(docName)
     textPath = "temp/" + docName + ".txt"
     rawText = docx2txt.process(filePath)
     cleanedText = cleanText(rawText)
     with open(textPath, 'w', encoding='utf-8') as f:
+        print(f"Created temp file: {textPath}")
         f.write(cleanedText)
 
     text = ""
@@ -244,19 +243,30 @@ def convertCitationsDocx(filePath):
 
     textPath = "temp/" + docName +"_edit" + ".txt"
     with open(textPath, 'w', encoding='utf-8') as f:
+        print(f"Created temp file: {textPath}")
         f.write(text)
     return textPath
 
 def convertPreviewDocx(filePath):
     docName = filePath.split(".")[0]
     docName = docName.lower()
-    print(docName)
     textPath = "temp/" + docName + ".txt"
     rawText = docx2txt.process(filePath)
     cleanedText = cleanText(rawText)
     with open(textPath, 'w', encoding='utf-8') as f:
+        print(f"Created temp file: {textPath}")
         f.write(cleanedText)      
     return textPath
+
+def deleteTempFiles():
+    dir_path = r"./temp"
+
+    for filename in os.listdir(dir_path):
+        file_path = os.path.join(dir_path, filename)
+        
+        if os.path.isfile(file_path):
+            os.remove(file_path)
+            print(f"Deleted temp file: {filename}")
 
 if __name__ == "__main__":
     main()
