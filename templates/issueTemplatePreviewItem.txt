@@ -1,0 +1,13 @@
+<div class="articlePreview" id="article{---ARTICLE_NUMBER---}">
+    <div class="previewPicture" id="previewPic{---ARTICLE_NUMBER---}" style="background-image: url('./Issue-{---ISSUE_NUMBER---}/Images/{---ISSUE_IMAGE---}');"></div>
+    <div class="previewTitle">
+        <a class="previewTitleA" href="./Issue-{---ISSUE_NUMBER---}/{---ARTICLE_FILE_NAME---}" target="_blank">{---ARTICLE_TITLE---}</a>
+        <a class="previewAuthor" href="./about.html" target="_blank">{---ARTICLE_AUTHOR---}</a>
+    </div>
+    <div class="previewContent">
+        <p class="previewContentP">
+        {---PREVIEW_CONTENT---}
+        ... <a class="textLink" href="./Issue-{---ISSUE_NUMBER---}/{---ARTICLE_FILE_NAME---}" target="_blank">READ MORE</a>
+        </p>
+    </div>
+</div>

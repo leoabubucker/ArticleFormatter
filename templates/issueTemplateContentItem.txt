@@ -1,0 +1,6 @@
+<li>
+    <subheader onclick="goToElementWithBorderModern('article{---ARTICLE_NUMBER---}')">{---ARTICLE_TITLE---}
+    </subheader>
+    <br>
+    <a class="link" href="./about.html" target="_blank">{---ARTICLE_AUTHOR---}</a>
+</li>
